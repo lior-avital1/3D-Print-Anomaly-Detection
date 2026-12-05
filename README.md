@@ -53,11 +53,20 @@ Images are stored in Google Drive (`Final_Project/DataSet`), not in this repo. S
 3. Trained weights: `runs/cls9_v2/weights/best.pt` · evaluation results: `runs/evaluation` (Drive)
 
 ## Results
-| Date | Model | Classes | Test accuracy | Macro F1 | Stop recall | False-stop rate |
-|---|---|---|---|---|---|---|
-| 2026-11-24 | yolov8n-cls (`cls9_v2`, mapped to groups) | 9 | 92.3% | 88.4% | 94.6% | 7.7% |
-| 2026-11-24 | yolov8n-cls (`cls3_v2`) | 3 | 92.0% | 89.5% | 92.3% | 7.7% |
 
+| Date | Model | Test normal images | Accuracy | Stop recall | False-stop rate |
+|---|---|---|---|---|---|
+| 2026-11-24 | cls9_v2 → groups | 26 (Kaggle only) | 92.3% | 94.6% | 7.7% |
+| 2026-11-24 | cls3_v2 | 26 (Kaggle only) | 92.0% | 92.3% | 7.7% |
+| 2026-12-03 | cls9_v3 → groups | 113 (Kaggle + 8 unseen YouTube videos) | 86.3% | 92.8% | 38.9% |
+| 2026-12-03 | cls3_v3 | 113 (Kaggle + 8 unseen YouTube videos) | 86.1% | 88.3% | 28.3% |
+
+v2 and v3 are not directly comparable: the v3 test set adds normal prints from printers
+the model never saw, split by video. Per frame, no confidence threshold.
+
+**Finding:** ~80% of cls9_v3 false stops come from 2 of the 8 test videos, mostly
+predicted as `detachment` (87 training images, single source). Without them,
+false-stop is ~11%.
 Test set: ~680 images, ~30 normal (single source, Kaggle). Per-frame metrics; the deployed system will require several consecutive "stop" frames before halting.
 
 **Main model: `cls9_v2`.** Both models perform almost the same, and the 9-class model also tells which failure occurred.
