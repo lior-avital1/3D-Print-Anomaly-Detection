@@ -8,6 +8,7 @@ and `classification/manifest.csv` maps every file back to its original path.
 
 | Source name (prefix) | Dataset | Version | Original format | License | Classes we took (original → ours) |
 |---|---|---|---|---|---|
+| `youtube_normal` | 42 YouTube videos of successful prints (list with links in `sources.csv` on Drive, `DataSet/raw/youtube_normal`) | – | frames, 1/s–1/30s | Standard YouTube License – permission pending | normal (551 images after dedupe, split by video 28/6/8) |
 | `roboflow_spaghetti_v3`* | [Spaghetti – aiot-innowork](https://universe.roboflow.com/aiot-innowork/spaghetti-mckhg) (Roboflow) | v3 | YOLOv8 detection | _CC BY 4.0_ | spaghetti, stringing, zits |
 | `kaggle_defects` | [_TODO: Kaggle link_ ("3d printing defects")](https://www.kaggle.com/datasets/nimbus200/3d-printing-errors) (Kaggle) | – | one folder per class | _Apache-2.0_ | ok → normal, spaghetti, bed_not_stick → detachment |
 | `purvi_failure_v4` | [3d print failure detection – Purvi Rathore](https://universe.roboflow.com/purvi-rathore-5amqh/3d-print-failure-detection-efvsh/dataset/4) (Roboflow) | v4 (no augmentation) | YOLOv8 detection | CC BY 4.0 | spaghetti, stringing, warping |
