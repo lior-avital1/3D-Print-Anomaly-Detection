@@ -27,9 +27,10 @@ This project is an autonomous, distributed AI system designed to detect physical
 ## Data
 Images are stored in Google Drive (`Final_Project/DataSet`), not in this repo. Sources and licenses: [`docs/data_sources.md`](docs/data_sources.md)
 
-- 4 public sources (Roboflow ×3, Kaggle ×1), ~8,700 images, 9 classes
-- Duplicates and train/test leakage removed with perceptual hashing (`scripts/dedupe_check.py`, results cached for fast re-runs)
-- **`normal` comes from Kaggle only.** Images that the import script placed in `normal` from the Roboflow sources (purvi, fyp) turned out to be unlabeled failures (spaghetti, stringing, etc.), because every image without a bounding box was treated as normal. They were moved to `quarantine_normal/` on Drive (notebook cell 6.1).
+- 6 public sources with clear licenses (Roboflow ×3, Kaggle ×2, Hugging Face ×1), ~12,300 images, 9 classes (+ 550 YouTube test frames)
+- `normal` (without YouTube): ~2,900 images from 3 sources (Bambu timelapses, Kaggle 34 shapes, Kaggle defects), covering every print stage from an empty bed to an almost finished part
+- YouTube frames are used **only as a test set** of unseen cameras, never for training
+- Splits are grouped by video / recording; duplicates and train/test leakage removed with perceptual hashing (`scripts/dedupe_check.py`, results cached for fast re-runs)
 
 ## Classes
 | Class | Meaning | System action |
@@ -50,9 +51,36 @@ Images are stored in Google Drive (`Final_Project/DataSet`), not in this repo. S
    - Cell 4.1 can skip the duplicate check when the cache is up to date
    - Cell 6.1 moves the unlabeled Roboflow "normal" images to quarantine
    - Sections 7, 8 and 10 run without a GPU
-3. Trained weights: `runs/cls9_v2/weights/best.pt` · evaluation results: `runs/evaluation` (Drive)
+3. Trained weights: `runs/cls9_v4/weights/best.pt` (Drive)
 
 ## Results
+
+### v4 (2026-12-26) – all models on the same, leak-free test set
+
+All four models are scored on the same test images and mapped to the 3 actions (stop / log / continue).
+Default decision (highest probability). The v3 models trained on 34 of the 42 YouTube videos, so those videos
+are left out of the fair comparison.
+
+| Metric (test) | cls9_v3 | cls3_v3 | **cls9_v4** | cls3_v4 |
+|---|---|---|---|---|
+| Stop recall | 87.6% | 83.3% | **87.8%** | 87.4% |
+| False-stop rate, fair set (560 normal images) | 20.4% | 18.0% | **9.6%** | 12.5% |
+| False-stop – Bambu, unseen contributor (330) | 5.2% | 1.8% | 1.5% | 1.8% |
+| False-stop – Kaggle 34 (117) | 44.4% | 53.8% | 0.0% | 0.0% |
+| False-stop – 8 YouTube videos unseen by all models (87) | 48.3% | 35.6% | 51.7% | 69.0% |
+| False-stop – all 42 YouTube videos (550) | – | – | 35.8% | 56.7% |
+
+A stop threshold chosen on val (lowest false-stop with ≥ 90% val stop recall) changed the results by
+only 1–4 points, so the default decision is kept.
+
+**Main model: `cls9_v4`.** It halves the false-stop rate compared with v3 without losing stop recall,
+and it also tells which failure occurred.
+
+**Finding:** v4 improves mainly on cameras it saw during training (Bambu, Kaggle 34). On cameras it never
+saw (YouTube) it is no better than v3, which had trained on 34 other YouTube videos. Camera variety
+matters more than the number of images.
+
+### Earlier results
 
 | Date | Model | Test normal images | Accuracy | Stop recall | False-stop rate |
 |---|---|---|---|---|---|
@@ -61,25 +89,16 @@ Images are stored in Google Drive (`Final_Project/DataSet`), not in this repo. S
 | 2026-12-03 | cls9_v3 → groups | 113 (Kaggle + 8 unseen YouTube videos) | 86.3% | 92.8% | 38.9% |
 | 2026-12-03 | cls3_v3 | 113 (Kaggle + 8 unseen YouTube videos) | 86.1% | 88.3% | 28.3% |
 
-v2 and v3 are not directly comparable: the v3 test set adds normal prints from printers
-the model never saw, split by video. Per frame, no confidence threshold.
-
-**Finding:** ~80% of cls9_v3 false stops come from 2 of the 8 test videos, mostly
-predicted as `detachment` (87 training images, single source). Without them,
-false-stop is ~11%.
-Test set: ~680 images, ~30 normal (single source, Kaggle). Per-frame metrics; the deployed system will require several consecutive "stop" frames before halting.
-
-**Main model: `cls9_v2`.** Both models perform almost the same, and the 9-class model also tells which failure occurred.
-
-Cleaning the `normal` class lowered the false-stop rate from ~28% (val, before cleaning) to 7.7%. The earlier `cls9_baseline` run is not valid: it was trained before cleaning and before the test set was re-split.
+Each version used a different test set, so these rows are not directly comparable with each other or with v4.
+Per frame, no confidence threshold.
 
 ### Known limitations
-- The false-stop rate is based on ~30 normal test images (2–3 errors), so it is indicative rather than precise.
-- All normal images come from one source, so the model may partly learn that source's background, angle and lighting. Images from our own printer are needed to confirm the results.
-- 7.7% per frame is still too high for real time (one frame every 5 s ≈ one false stop per minute). The planned fix is to halt only after several consecutive "stop" frames (e.g. 3 of 4).
+- **Stop recall is measured only on cameras the model has seen.** All failure images in test come from the same sources as training; no failure images from an unseen camera exist yet.
+- On unseen cameras about 1 in 3 normal frames is stopped (YouTube, 550 images). YouTube labels were not reviewed frame by frame.
+- Per-frame metrics: a frame every 5 s with a 10% false-stop rate would still stop too often. The deployed system will halt only after several consecutive "stop" frames (e.g. 3 of 4).
 
 ## Next steps
 1. Record normal prints and induced failures on our own printer (real-world test set)
 2. Consecutive-frame stop logic, measured on real recordings
 3. Raspberry Pi capture script (frame every 5 s + audio)
-4. FastAPI `/predict` endpoint serving `cls9_v2`
+4. FastAPI `/predict` endpoint serving `cls9_v4`
